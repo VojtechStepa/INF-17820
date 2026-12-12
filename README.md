@@ -55,9 +55,9 @@ git and blocked for the agent; never commit it.
 
 | Tool | Version |
 |---|---|
-| Claude Code | `<fill in: claude --version>` |
-| Python | `<fill in: python3 --version>` |
+| Claude Code | 2.1.346 |
+| Python | 3.15.2 |
 | pikepdf | 10.18.4 |
 | pytest | 9.2.0 |
-| qpdf | `<fill in: qpdf --version>` |
+| qpdf | not installed yet |
 | MCP servers | none |

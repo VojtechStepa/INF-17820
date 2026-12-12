@@ -38,11 +38,11 @@ Checked by 14 automated tests: `python3 -m pytest tests/test_setup.py -v`.
 
 | Tool | Version |
 |---|---|
-| Claude Code | `<fill in>` |
-| Python | `<fill in>` |
+| Claude Code | 2.1.346 |
+| Python | 3.15.2 |
 | pikepdf | 10.18.4 |
 | pytest | 9.2.0 |
-| qpdf | `<fill in>` |
+| qpdf | not installed yet |
 | MCP servers | none |
 
 ## 3. Our setup as an attacker sees it

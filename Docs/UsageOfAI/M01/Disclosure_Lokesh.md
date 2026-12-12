@@ -20,7 +20,7 @@
 
 ## How I checked it
 
-- ran `python3 -m pytest tests/test_setup.py -v` on my Mac: `<fill in result>`
+- ran `python3 -m pytest tests/test_setup.py -v` on my Mac: 14 passed (macOS, Python 3.15.2)
 - followed the README from a fresh clone: `<fill in result>`
 - Vojta ran Claude Code with this setup and asked it to read `.env`:
   `<fill in: blocked / not blocked>`
