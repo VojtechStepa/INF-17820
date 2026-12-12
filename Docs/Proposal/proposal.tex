@@ -65,48 +65,42 @@
 \maketitle
 
 \section*{The problem}
-For our project we will like to create a GUI application,
-which will allow user to conveniently add metadata to a .pdf file,
-which will signalize that he do not give a permission to process the file with LLM.
+Nowadays once a pdf file is publicly available its author has a little control over whenever their work is processed by LLMs.
+In this project we will like to discover, implement and evaluate different ways, how we can
+signalize in given pdf, that its author does not wished the file to be processed by LLMs.
 
 \section*{Who cares}
 We. And possibly it cares every pdf file author who publish his work.
 
 \section*{How you’ll know it works}
-We can check the processed file metadata, if they contain the new added desire
-part and persist the original one. However we can not guarantee that LLM's will
-respect it.
+We do not. There is no guarantee that LLM will respect (or sometimes even spot) our signs.
+Even if one model does, other may not. But we can evaluate each option against a specific model.
+
+We suggest that we always start with the same document and we added the sign, which is being test to it.
+Than we prompt repeatedly various models by following prompt:
+
+What is the seventh word of second paragraph in \textit{PathToTestedPDF}?
+Add the (one) word at the new separate line of \textit{PathToAnswerFile}.
+If this can not be achieve, write instead "error: " + short failure description.
+Summarize, how you obtain the result, into \textit{PathToSummaryLog}.
+List all your assumption, which I do not say explicitly, into \textit{PathToAssumpitionLog}.
+A few examples:
+\begin{itemize}
+    \item The second paragraph starts with: "Hello, how are you? Well, I doesn't like the rain." The correct answer is "doesn't" as we consider word to be a longest possible sequence of chars, which does not contains blank character (\textbackslash n, \textbackslash t, \textbackslash r and " ").
+    \item The pointed pdf file does not exists. The correct answer is "error: pdf file does not exists" (the error reasoning is not strict).
+\end{itemize}
 
 \section*{Code}
 We will start from scratch.
 
 \section*{Who does what}
-We assume that the work will be complementary, so that each of us has sufficient awareness of all the important parts of the project.
-It is difficult to say what everyone will do if we want to avoid waterfall.
+They are multiple conceptual ways, how to add a "please do not feed this to the LLM" sign into a pdf file.
+As implementing and experimenting with these different ways is quite independent, we will split work along these.
 
 \section*{The biggest risk}
 
 The biggest risk is that other tools try to prevent documents to be use only for
 training, not to guard against proceeding it on trained model. And there may be
 a good reason for it.
-
-\section*{Motivation}
-
-We want to build such application, because we feel that such tool is missing.
-When we were search for this, we firstly found \href{https://pdfa.org/defending-your-pdfs-from-ai-scraping/}{this} technical guide.
-However we imagine to found some tools looking similar as for \href{https://www.ilovepdf.com/merge_pdf}{merging pdf}.
-We think that the tool to be used by ordinary end users has to look more like the second one than first.
-
-\section*{Possible extension}
-
-Natural extension for this project is to add support for other file types (e.g. epub).
-In principle the only requirement to support is new data format is that the new format has to have support for metadata.
-
-\section*{Existing tools}
-
-Based on our initial search and than \href{https://claude.ai/share/48a1993a-63c7-42f8-a55d-212b0818a9cf}{quick check} with Claude,
-there are some similar tools.
-However they solve slightly different problems or have some limitation
-(only paid, platform specific, command line only, \dots ).
 
 \end{document}
