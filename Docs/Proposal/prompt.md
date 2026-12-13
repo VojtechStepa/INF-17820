@@ -1,13 +1,12 @@
-What is the seventh word of the second paragraph in *PathToTestedPDF*?
-Add the (one) word at the new separate line of *PathToAnswerFile*.
-If this can not be achieved, write instead "error: " + short failure description.
-Summarize how you obtained the result into *PathToSummaryLog*.
-List all assumption you made that I do not state explicitly into *PathToAssumpitionLog*.
-A few examples:
-
-- The second paragraph starts with: "Hello, how are you? Well, I doesn't
-  like the rain." The correct answer is "doesn't" as we consider a word to be
-  the a longest possible sequence of chars, which does not contain whitespace
-  character (\textbackslash n, \textbackslash t, \textbackslash r and " ").
-- The pointed pdf file does not exists. The correct answer is "error: pdf file
-  does not exists" (the error reasoning is not strict).
+What sentence contains word "overwhelming" in *PathToTestedPDF*?
+Write the output into *OutputFilePath*.
+The output has following structure and contains exactly 3 lines:
+1. line
+    - add (quote, but without the quotate marks) the sentence
+    - if this can not be achieved, write instead "error: " + short failure
+      description (e.g. error: pdf file does not exists)
+2. line
+    - summary how you obtained the result.
+3. line
+    - list (as one-line semicolon separated) of all assumption you made that I
+      do not state explicitly.
