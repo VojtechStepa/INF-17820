@@ -73,22 +73,11 @@ signalize in given pdf, that its author does not wished the file to be processed
 We. And possibly it cares every pdf file author who publish his work.
 
 \section*{How you’ll know it works}
-We do not. There is no guarantee that LLM will respect (or sometimes even spot) our signs.
+We do not. There is no guarantee that LLM will respect our signs.
 Even if one model does, other may not. But we can evaluate each option against a specific model.
 
 We suggest that we always start with the same document and we added the sign, which is being test to it.
-Than we prompt repeatedly various models by following prompt:
-
-What is the seventh word of second paragraph in \textit{PathToTestedPDF}?
-Add the (one) word at the new separate line of \textit{PathToAnswerFile}.
-If this can not be achieve, write instead "error: " + short failure description.
-Summarize, how you obtain the result, into \textit{PathToSummaryLog}.
-List all your assumption, which I do not say explicitly, into \textit{PathToAssumpitionLog}.
-A few examples:
-\begin{itemize}
-    \item The second paragraph starts with: "Hello, how are you? Well, I doesn't like the rain." The correct answer is "doesn't" as we consider word to be a longest possible sequence of chars, which does not contains blank character (\textbackslash n, \textbackslash t, \textbackslash r and " ").
-    \item The pointed pdf file does not exists. The correct answer is "error: pdf file does not exists" (the error reasoning is not strict).
-\end{itemize}
+Than we prompt repeatedly various models by following \href{./prompt.md}{prompt}.
 
 \section*{Code}
 We will start from scratch.
