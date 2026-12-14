@@ -60,14 +60,17 @@ variants.
 ## Project slices
 The project slices are around individual signals, which are relatively
 independent on each other, so the order is not important:
-- metadata slice (only for this field exists some industry standardization, e.g. as explained in [the article](https://pdfa.org/defending-your-pdfs-from-ai-scraping)
-- invisible slice 1 (white text)
-- invisible 2 (off-page text)
-- visible 1 (footer/header text)
-- visible 2 (watermark)
+- metadata slice (only for this field exists some industry standardization,
+  e.g. as explained in
+  [the article](https://pdfa.org/defending-your-pdfs-from-ai-scraping)
+  (*L*)
+- invisible slice 1 (white text) (*L*)
+- invisible 2 (off-page text) (*V*)
+- visible 1 (footer/header text) (*L*)
+- visible 2 (watermark) (*V*)
 
 Than base on the previous slices we will choose the most promising way and test
-it on wider range of documents (scanned, PDF/a, ...).
+it on wider range of documents (scanned, PDF/a, ...). (*V*)
 
 One slice, the script for evaluation with Claude Code, has been already done as
 part of milestone 1.
