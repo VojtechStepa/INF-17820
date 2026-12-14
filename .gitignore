@@ -4,3 +4,19 @@
 *.out
 *.pdf
 *.toc
+
+# keep test PDFs (all other PDFs are LaTeX output and stay ignored)
+!tests/pdfs/*.pdf
+!Data/*.pdf
+
+# secrets - never commit
+.env
+.env.*
+
+# python
+.venv/
+__pycache__/
+.pytest_cache/
+
+# personal Claude Code settings
+.claude/settings.local.json
