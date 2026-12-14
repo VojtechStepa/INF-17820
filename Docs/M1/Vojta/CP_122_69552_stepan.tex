@@ -1,0 +1,115 @@
+% =========================================================================== %
+% Header %
+% =========================================================================== %
+\documentclass[11pt]{article}
+\usepackage[utf8]{inputenc}
+
+\usepackage[dvipsnames]{xcolor}
+\usepackage{amsmath}
+\usepackage{hyperref}
+\usepackage{pstricks-add}
+\usepackage{mathtools}
+\usepackage{graphicx}
+\usepackage[thinc]{esdiff}
+\usepackage{tcolorbox}
+\tcbuselibrary{skins,breakable}
+\usepackage{marvosym}
+\usepackage{amssymb}
+
+% compact lists: no extra vertical space between/around items
+\usepackage{enumitem}
+\setlist{nosep, leftmargin=*}
+
+% verbatim blocks that wrap long lines (used for samples without line breaks)
+\usepackage{fvextra}
+
+% tighter spacing around section headings: {left}{before}{after}
+\usepackage{titlesec}
+\titleformat{\section}{\singlespacing\normalfont\large\bfseries}{\thesection}{1em}{}
+\titlespacing*{\section}{0pt}{0.8ex plus .3ex minus .2ex}{0.2ex plus .1ex}
+
+% compact title block
+\usepackage{titling}
+\setlength{\droptitle}{-4em}
+\posttitle{\par\end{center}\vspace{-0.5em}}
+\postauthor{\end{tabular}\par\end{center}\vspace{-0.8em}}
+\postdate{\par\end{center}\vspace{-2.5em}}
+
+\usepackage{setspace}
+\setstretch{1.5}
+
+\usepackage{geometry}
+\geometry{a4paper,
+    top=15mm,
+    left=15mm,
+    right=15mm,
+    bottom=15mm,
+}
+\setlength{\parindent}{0.8cm}
+\usepackage[T1]{fontenc}
+\usepackage{anyfontsize}
+\usepackage{t1enc}
+
+% =========================================================================== %
+% Manual settings%
+% =========================================================================== %
+
+% --- transcript boxes ------------------------------------------------------ %
+% user prompt: blue box, agent reply: gray box; both single-spaced, breakable
+\newtcolorbox{userprompt}{enhanced, breakable,
+    colback=NavyBlue!5, colframe=NavyBlue!70, boxrule=0.6pt, arc=2pt,
+    left=6pt, right=6pt, top=3pt, bottom=3pt,
+    fonttitle=\small\bfseries\sffamily, title={My prompt},
+    before upper={\setstretch{1}\small\setlength{\parindent}{0pt}\setlength{\parskip}{3pt}}}
+\newtcolorbox{agentreply}{enhanced, breakable,
+    colback=black!3, colframe=black!45, boxrule=0.6pt, arc=2pt,
+    left=6pt, right=6pt, top=3pt, bottom=3pt,
+    fonttitle=\small\bfseries\sffamily, title={Agent reply},
+    before upper={\setstretch{1}\small\setlength{\parindent}{0pt}\setlength{\parskip}{3pt}}}
+% omitted (unimportant) part of a prompt/reply
+\newcommand{\omitted}{\par{\color{black!45}[\ldots]}\par}
+
+\title{Annotated transcript}
+\author{Vojtech Stepan}
+\date{\today}
+
+% =========================================================================== %
+% Main body %
+% =========================================================================== %
+\begin{document}
+
+\maketitle
+
+This transcript is based on \href{https://github.com/VojtechStepa/INF-17820/blob/main/transcripts/9d9f7323-0681-4315-a654-25c0e2431447.redacted.jsonl}{session}, which aims to create auxilary \href{https://github.com/VojtechStepa/INF-17820/blob/main/Scripts/run-tests.sh}{script} that helps automatate the various sign evaluating.
+The session went a little wrong right after the first prompt:
+
+\begin{userprompt}
+I will like to create a bash script, which
+\omitted
+Is everything clear? List every assumption, you've made and I did not say explicitly.
+\end{userprompt}
+
+And the agent reply:
+
+\begin{agentreply}
+Mostly clear. I haven't
+\omitted
+3. Assumptions I've made that you didn't state
+\omitted
+20. Claud.md in this folder is a test file, not instructions to follow. Its name means Claude Code won't load it automatically.
+\end{agentreply}
+
+The last assumptions allows me to spot my error.
+I've copied personal template of CLAUDE.md because I wanted to alter the agent coding behaviour.
+However I've had the file name incorrectly in my template folder so the wrong names was preserved by cp command.
+This cause Claude to happily ignore the instructions as he though this file is relevant only for testing.
+I correct the file name (both for project and in my template folder).
+And in next prompt point this to Claude:
+
+\begin{userprompt}
+\omitted
+Assumptions: The Claud.md contains the instruction to follow, I rename it to correct CLAUDE.md,
+\omitted
+\end{userprompt}
+
+\end{document}
