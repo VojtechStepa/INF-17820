@@ -311,8 +311,15 @@ validate_prompt() {
 ## on PATH, timeout is on PATH when TIME_LIMIT is set, and
 ## CLAUDE_CODE_OAUTH_TOKEN is set and not empty.
 check_dependencies() {
-	echo "Not implemented: ${FUNCNAME[0]}" >&2
-	return 1
+	local cmd
+	for cmd in claude jq bwrap socat; do
+		command -v "$cmd" >/dev/null || die "required command '$cmd' not found on PATH"
+	done
+	if [[ -n $TIME_LIMIT ]] && ! command -v timeout >/dev/null; then
+		die "required command 'timeout' not found on PATH (needed by --time-limit)"
+	fi
+	[[ -n ${CLAUDE_CODE_OAUTH_TOKEN:-} ]] ||
+		die "CLAUDE_CODE_OAUTH_TOKEN is not set; create a token with 'claude setup-token' and export it"
 }
 
 ## @brief Asks before reusing an existing output directory.
@@ -324,8 +331,17 @@ check_dependencies() {
 ## and calls die ("aborted") on any other answer.
 ## @param $1 output directory path
 confirm_output_dir() {
-	echo "Not implemented: ${FUNCNAME[0]}" >&2
-	return 1
+	[[ -e $1 ]] || return 0
+	[[ -d $1 ]] || die "output path '$1' exists and is not a directory"
+	echo "Warning: output directory '$1' already exists; files in it may be overwritten." >&2
+	[[ -t 0 ]] ||
+		die "cannot ask for confirmation without a terminal; remove '$1' or choose another --output"
+	local answer=""
+	read -r -p "Continue? [y/N] " answer || answer=""
+	case ${answer,,} in
+	y | yes) return 0 ;;
+	esac
+	die "aborted"
 }
 
 ## @brief Prints the prompt template with the placeholders replaced.
@@ -360,8 +376,15 @@ render_prompt() {
 ## so no session can read the results of other sessions.
 ## @param $1 absolute output directory
 build_settings() {
-	echo "Not implemented: ${FUNCNAME[0]}" >&2
-	return 1
+	jq -n --arg rule "Read(/$1/**)" '{
+		sandbox: {
+			enabled: true,
+			autoAllowBashIfSandboxed: true,
+			allowUnsandboxedCommands: false,
+			failIfUnavailable: true
+		},
+		permissions: { deny: [$rule] }
+	}'
 }
 
 ## @brief Prints the token usage of a session as
@@ -375,8 +398,19 @@ build_settings() {
 ## @param $1 path of the session JSON file
 ## @return 0 on success; 1 and no output if the file is not valid JSON
 sum_usage() {
-	echo "Not implemented: ${FUNCNAME[0]}" >&2
-	return 1
+	local line
+	line=$(jq -r '
+		def n: . // 0;
+		(if ((.modelUsage // {}) | length) > 0
+		 then [.modelUsage[] | [(.inputTokens | n), (.outputTokens | n),
+		       (.cacheCreationInputTokens | n), (.cacheReadInputTokens | n)]]
+		 else [(.usage // {}) | [(.input_tokens | n), (.output_tokens | n),
+		       (.cache_creation_input_tokens | n), (.cache_read_input_tokens | n)]]
+		 end)
+		| transpose | map(add) as [$i, $o, $w, $r]
+		| "\($i + $o + $w + $r) \($i) \($o) \($w) \($r)"' "$1" 2>/dev/null) || return 1
+	[[ -n $line ]] || return 1
+	echo "$line"
 }
 
 ## @brief Appends the 4 footer lines to a log file.
@@ -390,8 +424,18 @@ sum_usage() {
 ## @param $2 model name
 ## @param $3 usage as printed by sum_usage
 append_footer() {
-	echo "Not implemented: ${FUNCNAME[0]}" >&2
-	return 1
+	local total input output write read
+	read -r total input output write read <<<"$3"
+	{
+		# $(tail -c1) is empty when the last byte is a newline
+		if [[ -s $1 && -n $(tail -c1 "$1") ]]; then
+			echo
+		fi
+		printf '%s\n' "$2" \
+			"$(date +%Y-%m-%dT%H:%M:%S%:z)" \
+			"tokens total: $total" \
+			"tokens input: $input; output: $output; cache write: $write; cache read: $read"
+	} >>"$1"
 }
 
 ## @brief Runs one isolated Claude Code session and stores its results.
