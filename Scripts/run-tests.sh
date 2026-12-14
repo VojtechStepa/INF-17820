@@ -50,15 +50,73 @@ TOOLS="Bash,Read,Write,Edit,Glob,Grep"
 ## The message is printed as "Error: <message>".
 ## @param $1 message
 die() {
-	echo "Not implemented: ${FUNCNAME[0]}" >&2
-	return 1
+	printf 'Error: %s\n' "$1" >&2
+	exit 1
 }
 
 ## @brief Prints the help text (usage, all options with their defaults,
 ## placeholders, output layout, authentication) to stdout.
 usage() {
-	echo "Not implemented: ${FUNCNAME[0]}" >&2
-	return 1
+	cat <<'EOF'
+Usage: run-tests.sh [options]
+
+Runs the test prompt through Claude Code for every listed model, each in
+several independent, isolated sessions, and collects one log per session.
+
+Options:
+  --models FILE        models to test, one per line   (default: ./models.txt)
+  --prompt FILE        prompt template                 (default: ./prompt.txt)
+  --input FILE         input file given to the model   (default: ../Data/document.pdf)
+  --output DIR         output directory                (default: ./output)
+  --repetition N       sessions per model              (default: 5)
+  -p, --parallel N     sessions running at once        (default: 1 = sequential)
+  --time-limit MIN     time limit per session in minutes, e.g. 10 or 0.5
+                                                       (default: none)
+  --max-token N        token limit per session, enforced through
+                       --max-budget-usd at the model's cache-read price
+                       (conservative: usually stops well before N tokens)
+                                                       (default: none)
+  -h, --help           show this help
+
+Default paths are relative to the script's directory; paths given as
+options are relative to the current directory. Options also accept the
+form --option=value.
+
+Prompt placeholders (each must occur exactly once):
+  $$$   replaced by the absolute path of the log file the model must write
+  %%%   replaced by the absolute path of the session's copy of --input
+
+Output:
+  {out}/{model}/{repetition}/log.txt       the model's log plus 4 lines:
+                                           model, date, total tokens,
+                                           token breakdown
+  {out}/{model}/{repetition}/session.json  claude's JSON result
+  {out}/{model}/{repetition}/stderr.txt    claude's error output
+
+Every session runs in a fresh temporary HOME, Claude config dir and working
+directory (no user settings, hooks, plugins, MCP servers, CLAUDE.md or
+memory), with the tools Bash, Read, Write, Edit, Glob and Grep only, Bash
+inside the sandbox, and file access limited to the working directory.
+
+Authentication: export a subscription token created by `claude setup-token`
+  export CLAUDE_CODE_OAUTH_TOKEN=...
+Requires: claude, jq, bwrap, socat (and timeout for --time-limit).
+
+Exit status: 0 all sessions succeeded, 1 error, 130 interrupted.
+EOF
+}
+
+## @brief Stores the absolute form of a path in a variable.
+## Absolute paths are kept as they are; relative paths are prefixed with
+## the current directory.
+## @param $1 name of the variable to set
+## @param $2 path
+set_abs_path() {
+	if [[ $2 == /* ]]; then
+		printf -v "$1" '%s' "$2"
+	else
+		printf -v "$1" '%s' "$PWD/$2"
+	fi
 }
 
 ## @brief Parses the command line into the configuration globals.
@@ -73,8 +131,53 @@ usage() {
 ## argument or a missing value calls die (naming the offending argument).
 ## @param $@ command-line arguments
 parse_args() {
-	echo "Not implemented: ${FUNCNAME[0]}" >&2
-	return 1
+	local opt val
+	while (($# > 0)); do
+		opt=$1
+		shift
+		case $opt in
+		-h | --help)
+			usage
+			exit 0
+			;;
+		--models | --prompt | --input | --output | --repetition | -p | --parallel | \
+			--time-limit | --max-token)
+			(($# > 0)) || die "option $opt requires a value (see --help)"
+			val=$1
+			shift
+			;;
+		--models=* | --prompt=* | --input=* | --output=* | --repetition=* | \
+			--parallel=* | --time-limit=* | --max-token=*)
+			val=${opt#*=}
+			opt=${opt%%=*}
+			;;
+		-*) die "unknown option '$opt' (see --help)" ;;
+		*) die "unexpected argument '$opt' (see --help)" ;;
+		esac
+
+		case $opt in
+		--models) set_abs_path MODELS_FILE "$val" ;;
+		--prompt) set_abs_path PROMPT_FILE "$val" ;;
+		--input) set_abs_path INPUT_FILE "$val" ;;
+		--output) set_abs_path OUTPUT_DIR "$val" ;;
+		--repetition)
+			require_positive_int "$opt" "$val"
+			REPETITIONS=$val
+			;;
+		-p | --parallel)
+			require_positive_int "$opt" "$val"
+			PARALLEL=$val
+			;;
+		--time-limit)
+			require_positive_number "$opt" "$val"
+			TIME_LIMIT=$val
+			;;
+		--max-token)
+			require_positive_int "$opt" "$val"
+			MAX_TOKEN=$val
+			;;
+		esac
+	done
 }
 
 ## @brief Checks that a value is a positive integer (digits only, no sign,
@@ -83,8 +186,7 @@ parse_args() {
 ## @param $1 option name used in the message (e.g. --repetition)
 ## @param $2 value to check
 require_positive_int() {
-	echo "Not implemented: ${FUNCNAME[0]}" >&2
-	return 1
+	[[ $2 =~ ^[1-9][0-9]*$ ]] || die "$1 must be a positive integer, got '$2'"
 }
 
 ## @brief Checks that a value is a positive decimal number (digits with an
@@ -93,8 +195,9 @@ require_positive_int() {
 ## @param $1 option name used in the message (e.g. --time-limit)
 ## @param $2 value to check
 require_positive_number() {
-	echo "Not implemented: ${FUNCNAME[0]}" >&2
-	return 1
+	# a decimal number is > 0 exactly when it contains a non-zero digit
+	[[ $2 =~ ^[0-9]+(\.[0-9]+)?$ && $2 =~ [1-9] ]] ||
+		die "$1 must be a positive number, got '$2'"
 }
 
 ## @brief Checks that a path is an existing, readable regular file.
@@ -102,8 +205,7 @@ require_positive_number() {
 ## @param $1 option name used in the message (e.g. --prompt)
 ## @param $2 path to check
 require_readable_file() {
-	echo "Not implemented: ${FUNCNAME[0]}" >&2
-	return 1
+	[[ -f $2 && -r $2 ]] || die "$1: file '$2' does not exist or is not readable"
 }
 
 ## @brief Reads the models file into MODELS.
