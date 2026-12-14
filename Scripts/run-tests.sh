@@ -1,0 +1,302 @@
+#!/usr/bin/env bash
+## @file
+## @brief Runs a test prompt through Claude Code for several models, each in
+## several independent, isolated sessions, and collects one log per session.
+##
+## For every model in the models file and every repetition 1..N the script:
+##   1. creates a fresh temporary HOME, Claude config dir and working dir,
+##   2. copies the input file into the working dir,
+##   3. replaces `$$$` in the prompt with `<workdir>/log.txt` and `%%%` with
+##      `<workdir>/<input file name>` (both absolute),
+##   4. runs `claude -p` there with a cleared environment, restricted tools,
+##      the Bash sandbox and no access outside the working dir,
+##   5. checks that the session wrote log.txt, copies it to
+##      `{out}/{model}/{rep}/log.txt` and appends a footer: model, date,
+##      total tokens and the token breakdown,
+##   6. keeps claude's JSON output (`session.json`) and stderr (`stderr.txt`).
+##
+## Authentication uses the subscription token in CLAUDE_CODE_OAUTH_TOKEN
+## (create it with `claude setup-token`).
+##
+## The script can be sourced (e.g. by unit tests): `main` only runs when the
+## file is executed directly.
+
+## @brief Absolute directory of this script; default paths are relative to it.
+SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+
+## @brief Path of the models file (--models). Absolute after parse_args.
+MODELS_FILE="$SCRIPT_DIR/models.txt"
+## @brief Path of the prompt template (--prompt). Absolute after parse_args.
+PROMPT_FILE="$SCRIPT_DIR/prompt.txt"
+## @brief Path of the input file copied into each run (--input).
+## Absolute after parse_args.
+INPUT_FILE="$SCRIPT_DIR/../Data/document.pdf"
+## @brief Output directory (--output). Absolute after parse_args.
+OUTPUT_DIR="$SCRIPT_DIR/output"
+## @brief Number of sessions per model (--repetition).
+REPETITIONS=5
+## @brief Maximum number of sessions running at once (-p/--parallel).
+PARALLEL=1
+## @brief Time limit per session in minutes (--time-limit); empty = none.
+TIME_LIMIT=""
+## @brief Token limit per session (--max-token); empty = none.
+MAX_TOKEN=""
+## @brief Models to run, in file order. Filled by read_models.
+MODELS=()
+## @brief Built-in Claude Code tools available to every session.
+TOOLS="Bash,Read,Write,Edit,Glob,Grep"
+
+## @brief Prints an error message to stderr and exits with status 1.
+## The message is printed as "Error: <message>".
+## @param $1 message
+die() {
+	echo "Not implemented: ${FUNCNAME[0]}" >&2
+	return 1
+}
+
+## @brief Prints the help text (usage, all options with their defaults,
+## placeholders, output layout, authentication) to stdout.
+usage() {
+	echo "Not implemented: ${FUNCNAME[0]}" >&2
+	return 1
+}
+
+## @brief Parses the command line into the configuration globals.
+##
+## Options: --models F, --prompt F, --input F, --output D, --repetition N,
+## -p/--parallel N, --time-limit MIN, --max-token N, -h/--help. Every option
+## with a value also accepts the form --option=value.
+## Relative paths given as option values are made absolute relative to the
+## current directory. Numeric values are checked with require_positive_int /
+## require_positive_number. Files are not checked here.
+## -h/--help prints usage and exits 0. An unknown option, a positional
+## argument or a missing value calls die (naming the offending argument).
+## @param $@ command-line arguments
+parse_args() {
+	echo "Not implemented: ${FUNCNAME[0]}" >&2
+	return 1
+}
+
+## @brief Checks that a value is a positive integer (digits only, no sign,
+## no leading zero, at least 1).
+## Calls die with a message naming the option and the value otherwise.
+## @param $1 option name used in the message (e.g. --repetition)
+## @param $2 value to check
+require_positive_int() {
+	echo "Not implemented: ${FUNCNAME[0]}" >&2
+	return 1
+}
+
+## @brief Checks that a value is a positive decimal number (digits with an
+## optional fractional part, e.g. 5 or 0.5; no sign, no exponent; > 0).
+## Calls die with a message naming the option and the value otherwise.
+## @param $1 option name used in the message (e.g. --time-limit)
+## @param $2 value to check
+require_positive_number() {
+	echo "Not implemented: ${FUNCNAME[0]}" >&2
+	return 1
+}
+
+## @brief Checks that a path is an existing, readable regular file.
+## Calls die with a message naming the option and the path otherwise.
+## @param $1 option name used in the message (e.g. --prompt)
+## @param $2 path to check
+require_readable_file() {
+	echo "Not implemented: ${FUNCNAME[0]}" >&2
+	return 1
+}
+
+## @brief Reads the models file into MODELS.
+##
+## Each line holds one model. A trailing CR and surrounding whitespace are
+## removed; empty lines are skipped. Calls die (naming the model or file) if
+## a model is unknown (see model_min_rate), appears twice, or if the file
+## contains no model at all.
+## @param $1 path of the models file
+read_models() {
+	echo "Not implemented: ${FUNCNAME[0]}" >&2
+	return 1
+}
+
+## @brief Prints the price of a model's cheapest token type, the cache read,
+## in USD per million tokens (from the Claude pricing page, 2026-12-14).
+##
+## Known models: the aliases fable, opus, sonnet, haiku (priced as Fable 5.2,
+## Opus 5.5, Sonnet 5.5, Haiku 5.5) and the IDs claude-fable-5-2,
+## claude-fable-5-1, claude-fable-5, claude-opus-5-5, claude-opus-5,
+## claude-opus-4-8, claude-opus-4-7, claude-opus-4-6, claude-opus-4-5,
+## claude-sonnet-5-5, claude-sonnet-5, claude-sonnet-4-6, claude-haiku-5-5,
+## claude-haiku-4-5. This list is also the list of accepted models.
+## @param $1 model name
+## @return 0 and the price on stdout for a known model; 1 and no output
+##         for an unknown one
+model_min_rate() {
+	echo "Not implemented: ${FUNCNAME[0]}" >&2
+	return 1
+}
+
+## @brief Converts a token limit into the USD budget for --max-budget-usd.
+##
+## budget = tokens x model_min_rate(model) / 1,000,000, printed as a decimal
+## number with 6 decimal places. Every token of the model costs at least
+## its cache-read price, so a session stopped at this budget used at most
+## `tokens` tokens of that model (it usually stops much earlier). Tokens of a
+## cheaper model that Claude Code uses in the background are not covered by
+## this bound.
+## @param $1 token limit (positive integer)
+## @param $2 model name (known model)
+tokens_to_budget() {
+	echo "Not implemented: ${FUNCNAME[0]}" >&2
+	return 1
+}
+
+## @brief Prints how many times a literal string occurs in a file, counting
+## non-overlapping occurrences from left to right (so `$$$$$$` holds `$$$`
+## twice and `$$$$` once).
+## @param $1 path of the file
+## @param $2 literal string to count
+count_occurrences() {
+	echo "Not implemented: ${FUNCNAME[0]}" >&2
+	return 1
+}
+
+## @brief Checks that the prompt template contains `$$$` exactly once and
+## `%%%` exactly once. Calls die naming the placeholder otherwise.
+## @param $1 path of the prompt template
+validate_prompt() {
+	echo "Not implemented: ${FUNCNAME[0]}" >&2
+	return 1
+}
+
+## @brief Checks the tools and authentication the runs need.
+##
+## Calls die (naming what is missing) unless claude, jq, bwrap and socat are
+## on PATH, timeout is on PATH when TIME_LIMIT is set, and
+## CLAUDE_CODE_OAUTH_TOKEN is set and not empty.
+check_dependencies() {
+	echo "Not implemented: ${FUNCNAME[0]}" >&2
+	return 1
+}
+
+## @brief Asks before reusing an existing output directory.
+##
+## Returns at once if the path does not exist. Calls die if it exists but is
+## not a directory. For an existing directory it prints a warning (files may
+## be overwritten) to stderr; if stdin is not a terminal it calls die,
+## otherwise it asks "Continue? [y/N]" and returns on y/yes (any case),
+## and calls die ("aborted") on any other answer.
+## @param $1 output directory path
+confirm_output_dir() {
+	echo "Not implemented: ${FUNCNAME[0]}" >&2
+	return 1
+}
+
+## @brief Prints the prompt template with the placeholders replaced.
+##
+## `$$$` becomes the log path and `%%%` the input path, taken literally
+## (characters such as &, \ or * have no special meaning). Everything else is
+## printed unchanged, including a trailing newline if the file has one.
+## @param $1 path of the prompt template
+## @param $2 log path to put in place of `$$$`
+## @param $3 input path to put in place of `%%%`
+render_prompt() {
+	echo "Not implemented: ${FUNCNAME[0]}" >&2
+	return 1
+}
+
+## @brief Prints the Claude Code settings JSON used by every session.
+##
+## sandbox: enabled, autoAllowBashIfSandboxed, failIfUnavailable = true,
+## allowUnsandboxedCommands = false. permissions.deny contains
+## "Read(/<out_dir>/**)" (`//` marks an absolute path in Claude Code rules),
+## so no session can read the results of other sessions.
+## @param $1 absolute output directory
+build_settings() {
+	echo "Not implemented: ${FUNCNAME[0]}" >&2
+	return 1
+}
+
+## @brief Prints the token usage of a session as
+## "<total> <input> <output> <cache write> <cache read>".
+##
+## Sums inputTokens, outputTokens, cacheCreationInputTokens and
+## cacheReadInputTokens over all models in .modelUsage of claude's JSON
+## result. If .modelUsage is missing or empty, .usage (input_tokens,
+## output_tokens, cache_creation_input_tokens, cache_read_input_tokens) is
+## used instead. Missing fields count as 0. total is the sum of the four.
+## @param $1 path of the session JSON file
+## @return 0 on success; 1 and no output if the file is not valid JSON
+sum_usage() {
+	echo "Not implemented: ${FUNCNAME[0]}" >&2
+	return 1
+}
+
+## @brief Appends the 4 footer lines to a log file.
+##
+## If the file is not empty and does not end with a newline, a newline is
+## added first. Then: the model name; the current date as ISO 8601 with
+## seconds and UTC offset (e.g. 2026-12-14T18:05:00+01:00);
+## "tokens total: <total>"; and
+## "tokens input: <i>; output: <o>; cache write: <w>; cache read: <r>".
+## @param $1 path of the log file
+## @param $2 model name
+## @param $3 usage as printed by sum_usage
+append_footer() {
+	echo "Not implemented: ${FUNCNAME[0]}" >&2
+	return 1
+}
+
+## @brief Runs one isolated Claude Code session and stores its results.
+##
+## Prepares {OUTPUT_DIR}/{model}/{rep}/ (removing an old log.txt,
+## session.json and stderr.txt), creates a private temporary root (in
+## TMPDIR) with its own HOME, CLAUDE_CONFIG_DIR and working dir, copies
+## INPUT_FILE into the working dir and runs, in that dir, with an environment
+## holding only HOME, PATH, LANG, CLAUDE_CONFIG_DIR, CLAUDE_CODE_OAUTH_TOKEN
+## and DISABLE_AUTOUPDATER:
+##   claude -p --model <model> --output-format json --no-session-persistence
+##     --restricted --tools TOOLS --strict-mcp-config --disable-slash-commands
+##     --permission-mode acceptEdits --permission-prompts none
+##     --settings <build_settings> [--max-budget-usd <tokens_to_budget>]
+## with the rendered prompt on stdin, under `timeout` if TIME_LIMIT is set.
+## claude's stdout goes to session.json and its stderr to stderr.txt.
+##
+## The run fails if claude exits non-zero (including by timeout), the JSON
+## reports is_error, or log.txt was not written. On success log.txt is
+## copied to the result dir and append_footer is applied to it.
+## The temporary root is always removed. SIGTERM/SIGINT stop claude first.
+## @param $1 model name
+## @param $2 repetition number
+## @return 0 on success; 1 on failure, with a message on stderr
+run_one() {
+	echo "Not implemented: ${FUNCNAME[0]}" >&2
+	return 1
+}
+
+## @brief Runs all sessions: for each model in MODELS (in order), the
+## repetitions 1..REPETITIONS, with at most PARALLEL sessions at once.
+##
+## Prints progress to stderr. After the first failed session no new session
+## is started; sessions already running are allowed to finish.
+## @return 0 if all sessions succeeded, 1 otherwise
+run_all() {
+	echo "Not implemented: ${FUNCNAME[0]}" >&2
+	return 1
+}
+
+## @brief Entry point: parse_args, validation (files, models, prompt,
+## dependencies, output directory; the first problem ends the script),
+## then run_all.
+##
+## Exit status: 0 when all sessions succeeded, 1 on a validation error,
+## a declined confirmation or a failed session, 130 when interrupted by
+## SIGINT or SIGTERM (running sessions are stopped and cleaned up).
+## @param $@ command-line arguments
+main() {
+	echo "Not implemented: ${FUNCNAME[0]}" >&2
+	return 1
+}
+
+if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
+	main "$@"
+fi
