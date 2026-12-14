@@ -1,17 +1,18 @@
 # PDF Guard — instructions for the agent
 
 ## What this project is
-We test whether LLMs and PDF tools notice or respect "do not process this
-with an LLM" signals inside PDFs, and we build a tool that adds the signals
-that have an effect without damaging the file.
+We test whether LLMs respect "do not process this with an LLM" signals inside
+PDFs. The plan is in `SPEC.md` (it wins if this file disagrees).
 
-- Signals we test: S0 none (control), S1 custom Info-dictionary field,
-  S2 TDMRep in XMP, S3 IPTC Data Mining in XMP, S4 visible notice,
-  S5 hidden notice.
-- Two parts: the evaluation harness (runs prompts against models, classifies
-  each run as ignored / noticed / respected) and the signal tool (adds
-  S1–S5 and checks the file still opens, the original metadata is kept and
-  signatures stay valid).
+- Three areas of signals: metadata, invisible elements, visible elements.
+- Slices (one command-line tool per signal): metadata (e.g. TDMRep in XMP),
+  invisible 1 (white text), invisible 2 (off-page text), visible 1
+  (footer/header text), visible 2 (watermark).
+- Evaluation: the prompt in `Docs/Proposal/prompt.md` on `Data/document.pdf`,
+  first unmodified (baseline), then with each signal. ChatGPT, Gemini and
+  DeepSeek via their web apps (5 sessions each) and Claude Code via our script.
+- A tool may only add its signal: the PDF must stay valid and nothing else
+  may change.
 
 ## Stack
 Python 3, pikepdf, qpdf, pytest. Dependencies are in `requirements.txt`.
@@ -29,6 +30,8 @@ Python 3, pikepdf, qpdf, pytest. Dependencies are in `requirements.txt`.
 
 ## Layout
 - `.claude/` — agent settings and hooks
+- `Data/document.pdf` — the evaluation document (do not modify it)
+- `SPEC.md` — the specification
 - `tests/` — pytest tests; `tests/pdfs/` holds the test PDFs
 - `transcripts/` — exported agent sessions
 - `Docs/` — proposal, feedback, contribution logs, AI disclosure

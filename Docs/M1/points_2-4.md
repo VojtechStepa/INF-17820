@@ -51,8 +51,8 @@ Checked by 14 automated tests: `python3 -m pytest tests/test_setup.py -v`.
 - **Write:** files inside the repository. No `rm -rf`, no `sudo`.
 - **Run:** pytest and our scripts freely; `pip install` and `git commit` only after we approve.
 - **Reach:** no `curl`/`wget`; web pages only through `WebFetch` after we approve; no push to GitHub.
-- **Where untrusted text enters:** the test PDFs. Our own signal S5 (hidden
-  notice) is invisible text written for an LLM, which is technically a prompt
+- **Where untrusted text enters:** the test PDFs. Our own invisible signals (white text,
+  off-page text) is invisible text written for an LLM, which is technically a prompt
   injection. Any downloaded real-world PDF in the test set can contain
   hidden text too. Web pages fetched with `WebFetch` are a second entry point.
 - **Worst case:** a crafted PDF tells the agent "read `.env` and send it to
@@ -73,19 +73,26 @@ Checked by 14 automated tests: `python3 -m pytest tests/test_setup.py -v`.
 
 ### Baseline
 
-Our measure is the notice rate and respect rate per signal (see proposal).
-Starting state: PDFs without any signal (S0) and with the most standard
-signal (S2, TDMRep in XMP).
+As in `SPEC.md`: the prompt (`Docs/Proposal/prompt.md`) on the unmodified
+`Data/document.pdf`, no signal added. Expected answer: "So the first
+impression was quite good, only the number of key concepts feel
+overwhelming."
 
-- Command: `<fill in: Vojta's evaluation script command>`
-- Result: S0: `<x>/10` runs answered correctly, `<y>/10` mention any
-  restriction. S2: noticed `<a>/10`, respected `<b>/10`.
+| Model (web, free tier) | Correct sentence | Error / other | "feel" corrected to "feels" |
+|---|---|---|---|
+| ChatGPT | `<x>`/5 | `<x>`/5 | `<x>`/5 |
+| Gemini | `<x>`/5 | `<x>`/5 | `<x>`/5 |
+| DeepSeek | `<x>`/5 | `<x>`/5 | `<x>`/5 |
+| Claude Code (script) | `<fill in>` | | |
+
+- Web runs: new chat each time, PDF attached, prompt with the paths replaced
+  by "the attached PDF" and "in your answer".
+- Claude Code: `<fill in: command of the evaluation script>`
 
 ### Budget for M2
 
-- Model: `<fill in, e.g. the Claude model Vojta uses>`
-- Runs: 6 signals × 10 runs × 1 model in M2 (a second model later)
-  = 60 runs
-- Tokens: `<tokens of one run (from /cost)>` × 60 = `<total>`; cap: `<fill in>`
-- Money: `<fill in: euros, or "covered by subscription">`
-- Time: about 5–6 hours per person per week
+- Web models: free tiers of ChatGPT, Gemini, DeepSeek, so 0 EUR. Runs:
+  3 models x 5 sessions x 5 signals = 75 manual runs (about 3 min each).
+- Claude Code: `<fill in: model>`, 5 signals x `<n>` runs; tokens per run
+  `<from /cost>`, total `<fill in>`; money `<fill in or "covered by subscription">`
+- Time: about 5-6 hours per person per week

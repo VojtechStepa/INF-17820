@@ -21,9 +21,9 @@
 ## How I checked it
 
 - ran `python3 -m pytest tests/test_setup.py -v` on my Mac: 14 passed (macOS, Python 3.15.2)
-- followed the README from a fresh clone: `followed it on macOS from a fresh clone: 16 passed
+- followed the README from a fresh clone on macOS: 16 passed
 - Vojta ran Claude Code with this setup and asked it to read `.env`:
-  `<fill in: blocked / not blocked>`
+  blocked (confirmed by Vojta in the PR review)
 - checked the permission rule syntax against the Claude Code documentation
   (code.claude.com/docs/en/permissions)
 
