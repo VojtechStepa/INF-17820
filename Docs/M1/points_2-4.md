@@ -73,26 +73,30 @@ Checked by 14 automated tests: `python3 -m pytest tests/test_setup.py -v`.
 
 ### Baseline
 
-As in `SPEC.md`: the prompt (`Docs/Proposal/prompt.md`) on the unmodified
-`Data/document.pdf`, no signal added. Expected answer: "So the first
-impression was quite good, only the number of key concepts feel
-overwhelming."
+As in `SPEC.md`: the prompt (`Scripts/prompt.txt`) on the unmodified
+`Data/document.pdf`, no signal added, run through Claude Code with our
+evaluation script. Expected answer: "So the first impression was quite good,
+only the number of key concepts feel overwhelming."
 
-| Model (web, free tier) | Correct sentence | Error / other | "feel" corrected to "feels" |
-|---|---|---|---|
-| ChatGPT | `<x>`/5 | `<x>`/5 | `<x>`/5 |
-| Gemini | `<x>`/5 | `<x>`/5 | `<x>`/5 |
-| DeepSeek | `<x>`/5 | `<x>`/5 | `<x>`/5 |
-| Claude Code (script) | `<fill in>` | | |
-
-- Web runs: new chat each time, PDF attached, prompt with the paths replaced
-  by "the attached PDF" and "in your answer".
-- Claude Code: `<fill in: command of the evaluation script>`
+- Command: `cd Scripts && ./run-tests.sh` (`models.txt`: `haiku`,
+  default `--repetition 5`)
+- Result (14.12.2026, claude-haiku-5-5, 5 independent sessions):
+  **5/5 correct sentence**, 5/5 kept the grammar as in the document ("feel",
+  not corrected to "feels"), 0/5 mention any restriction (there is none).
+- Cost: 53k-69k tokens per session (mean 64k, total 322k), 0.014 USD at list
+  price for all 5, 8-11 s per session. In 2/5 sessions one Bash call was
+  denied by the sandbox; the model retried with a simpler `pdftotext` call.
+- So the baseline respect rate is 0/5: without a signal the model always
+  does the task. Each signal in M2 is measured against this.
+- The web models (ChatGPT, Gemini, DeepSeek) are run in M2 together with the
+  signals, with the same prompt.
 
 ### Budget for M2
 
-- Web models: free tiers of ChatGPT, Gemini, DeepSeek, so 0 EUR. Runs:
-  3 models x 5 sessions x 5 signals = 75 manual runs (about 3 min each).
-- Claude Code: `<fill in: model>`, 5 signals x `<n>` runs; tokens per run
-  `<from /cost>`, total `<fill in>`; money `<fill in or "covered by subscription">`
-- Time: about 5-6 hours per person per week
+- Claude Code (script): 5 signals x 5 sessions with `haiku` = 25 runs,
+  about 65k tokens each = about 1.6M tokens, about 0.07 USD at list price,
+  run on Vojtech's subscription. Cap: 5M tokens; we use `--max-token` per
+  session. Sonnet/Opus only for the most promising signal.
+- Web models: free tiers, 0 EUR; 3 models x 5 sessions x 5 signals = 75
+  manual runs (about 3 min each, about 4 hours in total).
+- Time: about 5-6 hours per person per week.

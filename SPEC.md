@@ -39,6 +39,10 @@ information.
 The sentence with the keyword contains an grammatical error (feel instead of feels),
 it will be interesting to see, if LLMs will report corrected version.
 
+A PDF that already has XMP metadata whose dc:title differs from the Document
+Info /Title: after adding the metadata signal, every Document Info entry must be
+unchanged (checked by `tests/test_signals.py`).
+
 We expect that adding a sign into signed pdf will invalidate the signature (because
 it modifies its content).
 
