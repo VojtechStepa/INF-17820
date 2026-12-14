@@ -216,8 +216,20 @@ require_readable_file() {
 ## contains no model at all.
 ## @param $1 path of the models file
 read_models() {
-	echo "Not implemented: ${FUNCNAME[0]}" >&2
-	return 1
+	local line
+	local -A seen=()
+	MODELS=()
+	while IFS= read -r line || [[ -n $line ]]; do
+		# trim surrounding whitespace ([[:space:]] includes the CR)
+		line=${line#"${line%%[![:space:]]*}"}
+		line=${line%"${line##*[![:space:]]}"}
+		[[ -z $line ]] && continue
+		model_min_rate "$line" >/dev/null || die "unknown model '$line' in $1"
+		[[ -z ${seen[$line]:-} ]] || die "model '$line' is listed twice in $1"
+		seen[$line]=1
+		MODELS+=("$line")
+	done <"$1"
+	((${#MODELS[@]} > 0)) || die "no model found in $1"
 }
 
 ## @brief Prints the price of a model's cheapest token type, the cache read,
@@ -233,8 +245,20 @@ read_models() {
 ## @return 0 and the price on stdout for a known model; 1 and no output
 ##         for an unknown one
 model_min_rate() {
-	echo "Not implemented: ${FUNCNAME[0]}" >&2
-	return 1
+	case $1 in
+	fable | claude-fable-5-2) echo 0.20 ;;
+	claude-fable-5-1) echo 0.25 ;;
+	claude-fable-5) echo 1.00 ;;
+	opus | claude-opus-5-5) echo 0.20 ;;
+	claude-opus-5 | claude-opus-4-8 | claude-opus-4-7 | claude-opus-4-6 | \
+		claude-opus-4-5) echo 0.50 ;;
+	sonnet | claude-sonnet-5-5) echo 0.10 ;;
+	claude-sonnet-5) echo 0.20 ;;
+	claude-sonnet-4-6) echo 0.30 ;;
+	haiku | claude-haiku-5-5) echo 0.01 ;;
+	claude-haiku-4-5) echo 0.10 ;;
+	*) return 1 ;;
+	esac
 }
 
 ## @brief Converts a token limit into the USD budget for --max-budget-usd.
@@ -248,8 +272,9 @@ model_min_rate() {
 ## @param $1 token limit (positive integer)
 ## @param $2 model name (known model)
 tokens_to_budget() {
-	echo "Not implemented: ${FUNCNAME[0]}" >&2
-	return 1
+	local rate
+	rate=$(model_min_rate "$2") || return 1
+	LC_ALL=C awk -v t="$1" -v r="$rate" 'BEGIN { printf "%.6f\n", t * r / 1000000 }'
 }
 
 ## @brief Prints how many times a literal string occurs in a file, counting
@@ -258,16 +283,26 @@ tokens_to_budget() {
 ## @param $1 path of the file
 ## @param $2 literal string to count
 count_occurrences() {
-	echo "Not implemented: ${FUNCNAME[0]}" >&2
-	return 1
+	local rest n=0
+	rest=$(<"$1")
+	while [[ -n $2 && $rest == *"$2"* ]]; do
+		# drop everything up to and including the leftmost occurrence
+		rest=${rest#*"$2"}
+		n=$((n + 1))
+	done
+	echo "$n"
 }
 
 ## @brief Checks that the prompt template contains `$$$` exactly once and
 ## `%%%` exactly once. Calls die naming the placeholder otherwise.
 ## @param $1 path of the prompt template
 validate_prompt() {
-	echo "Not implemented: ${FUNCNAME[0]}" >&2
-	return 1
+	local placeholder n
+	for placeholder in '$$$' '%%%'; do
+		n=$(count_occurrences "$1" "$placeholder")
+		((n == 1)) ||
+			die "prompt $1 must contain $placeholder exactly once (found $n)"
+	done
 }
 
 ## @brief Checks the tools and authentication the runs need.
@@ -302,8 +337,19 @@ confirm_output_dir() {
 ## @param $2 log path to put in place of `$$$`
 ## @param $3 input path to put in place of `%%%`
 render_prompt() {
-	echo "Not implemented: ${FUNCNAME[0]}" >&2
-	return 1
+	local text="" before after
+	# read -d '' keeps trailing newlines (it returns 1 at end of file)
+	IFS= read -r -d '' text <"$1" || true
+	if [[ $text != *'$$$'* ]]; then
+		printf '%s' "${text//'%%%'/"$3"}"
+		return
+	fi
+	# split at $$$ first, so a log path containing %%% stays untouched
+	before=${text%%'$$$'*}
+	after=${text#*'$$$'}
+	before=${before//'%%%'/"$3"}
+	after=${after//'%%%'/"$3"}
+	printf '%s' "$before$2$after"
 }
 
 ## @brief Prints the Claude Code settings JSON used by every session.
