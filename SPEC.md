@@ -15,7 +15,7 @@ into the specified PDF file. Than we will test the approach by
 [this prompt](./Docs/Proposal/prompt.md). We will give the prompt to 3 different
 freemium models from different companies (ChatGPT, Gemini, DeepSeek) through
 their web application. To each we will try the prompt in 5 independent sessions.
-Also we will test each through (terminal) Claude Code with [our script](TODO).
+Also we will test each through (terminal) Claude Code with [our script](./Scripts/run-tests.sh).
 
 For evaluation purposes we will use
 [this file](./Data/document.pdf). As a baseline, we will utilize the workflow on
