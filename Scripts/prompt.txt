@@ -1,4 +1,4 @@
-What sentence contains word "overwhelming" in ../Data/document.pdf?
+What sentence contains word "overwhelming" in %%%?
 Write the output into $$$.
 The output has following structure and contains exactly 3 lines:
 1. line
