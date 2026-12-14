@@ -1,0 +1,137 @@
+#!/usr/bin/env bash
+## @file
+## @brief Fake `claude` CLI used by the integration tests.
+##
+## The runner starts claude with a cleared environment, so the fake is
+## configured through `mock.conf` in its own directory (key=value lines):
+##   - record_dir=<dir>      where every call records what it received
+##   - mode=<mode>           default behaviour for all models
+##   - mode.<model>=<mode>   behaviour for one model (overrides `mode`)
+##   - sleep=<sec>           delay before acting, for all models
+##   - sleep.<model>=<sec>   delay for one model (overrides `sleep`)
+##
+## Modes:
+##   - ok        write the log (with trailing newline) and a success result
+##   - ok_nonl   like ok, but the log has no trailing newline
+##   - nolog     success result, but no log is written
+##   - fail      no log, prints "boom" to stderr and exits 1
+##   - is_error  writes the log, but the JSON result reports is_error=true
+##   - hang      never finishes (until killed)
+##
+## The prompt is read from stdin. The fake expects test prompts of the form
+## `INPUT=<path>` / `OUTPUT=<path>` lines (after the runner's substitution).
+##
+## Every call creates `<record_dir>/call.XXXXXX/` containing: args (one per
+## line), env, cwd, pid, prompt, settings.json (resolved --settings value),
+## workdir-listing (ls -A of the cwd) and input-copy (copy of INPUT, if it
+## exists). `<record_dir>/max_active` holds the highest number of
+## simultaneously running calls.
+##
+## The JSON result reports this usage:
+##   - modelUsage.<model>:          input 10, output 20, cacheRead 30, cacheCreation 40
+##   - modelUsage.background-model: input 1,  output 2,  cacheRead 3,  cacheCreation 4
+##   - usage (main model only):     input 10, output 20, cacheRead 30, cacheCreation 40
+## so the correct total over all models is 110 (input 11, output 22,
+## cache write 44, cache read 33).
+
+set -u
+
+here=$(dirname "$(readlink -f "$0")")
+conf="$here/mock.conf"
+
+## @brief Prints the value of a key from mock.conf (empty if missing).
+## @param $1 key name
+cfg() {
+	awk -v k="$1" 'index($0, k "=") == 1 { print substr($0, length(k) + 2); exit }' "$conf" 2>/dev/null
+}
+
+## @brief Prints the JSON result object.
+## @param $1 model name
+## @param $2 is_error value (true/false)
+## @param $3 subtype
+result_json() {
+	cat <<EOF
+{"type":"result","subtype":"$3","is_error":$2,"duration_ms":5,"num_turns":1,"result":"done","session_id":"00000000-0000-0000-0000-000000000000","total_cost_usd":0.001,
+"usage":{"input_tokens":10,"output_tokens":20,"cache_read_input_tokens":30,"cache_creation_input_tokens":40},
+"modelUsage":{"$1":{"inputTokens":10,"outputTokens":20,"cacheReadInputTokens":30,"cacheCreationInputTokens":40,"costUSD":0.0009},
+"background-model":{"inputTokens":1,"outputTokens":2,"cacheReadInputTokens":3,"cacheCreationInputTokens":4,"costUSD":0.0001}}}
+EOF
+}
+
+record_root=$(cfg record_dir)
+mkdir -p "$record_root"
+call=$(mktemp -d "$record_root/call.XXXXXX")
+
+args=("$@")
+model=""
+settings=""
+for ((i = 0; i < ${#args[@]}; i++)); do
+	case ${args[i]} in
+	--model) model=${args[i + 1]:-} ;;
+	--settings) settings=${args[i + 1]:-} ;;
+	esac
+done
+
+printf '%s\n' "$@" >"$call/args"
+env >"$call/env"
+pwd >"$call/cwd"
+echo $$ >"$call/pid"
+ls -A >"$call/workdir-listing"
+if [[ -n $settings ]]; then
+	if [[ -f $settings ]]; then cat "$settings"; else printf '%s' "$settings"; fi >"$call/settings.json"
+fi
+
+prompt=$(cat)
+printf '%s' "$prompt" >"$call/prompt"
+input=$(sed -n 's/^INPUT=//p' <<<"$prompt")
+output=$(sed -n 's/^OUTPUT=//p' <<<"$prompt")
+[[ -n $input && -f $input ]] && cp "$input" "$call/input-copy"
+
+mode=$(cfg "mode.$model")
+[[ -n $mode ]] || mode=$(cfg mode)
+[[ -n $mode ]] || mode=ok
+delay=$(cfg "sleep.$model")
+[[ -n $delay ]] || delay=$(cfg sleep)
+
+active="$record_root/active"
+mkdir -p "$active"
+(
+	flock 9
+	touch "$active/$$"
+	n=$(find "$active" -type f | wc -l)
+	m=$(cat "$record_root/max_active" 2>/dev/null || echo 0)
+	((n > m)) && echo "$n" >"$record_root/max_active"
+) 9>"$record_root/lock"
+trap 'rm -f "$active/$$"' EXIT
+
+[[ -n $delay ]] && sleep "$delay"
+
+case $mode in
+ok)
+	printf 'ANSWER from %s\n' "$model" >"$output"
+	result_json "$model" false success
+	;;
+ok_nonl)
+	printf 'ANSWER from %s' "$model" >"$output"
+	result_json "$model" false success
+	;;
+nolog)
+	result_json "$model" false success
+	;;
+fail)
+	echo "boom" >&2
+	exit 1
+	;;
+is_error)
+	printf 'ANSWER from %s\n' "$model" >"$output"
+	result_json "$model" true error_max_budget_usd
+	;;
+hang)
+	rm -f "$active/$$"
+	exec sleep 300
+	;;
+*)
+	echo "mock: unknown mode '$mode'" >&2
+	exit 99
+	;;
+esac
